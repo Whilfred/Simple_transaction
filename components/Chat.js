@@ -1,31 +1,54 @@
 'use client';
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
-
-// Si tu as une barre de navigation fixe EN BAS de l'écran (ex: menu mobile),
-// mets sa hauteur ici (ex: 64). Sinon laisse 0.
-const BAS_OFFSET = 0;
+import { useRouter } from 'next/navigation';
 
 const css = {
+  // Plein écran fixe : plus aucun espace possible autour
+  racine: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1000,
+    display: 'flex',
+    justifyContent: 'center',
+    backgroundColor: '#d9d4cc',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  },
   conteneur: {
     display: 'flex',
     flexDirection: 'column',
     width: '100%',
     maxWidth: '800px',
-    margin: '0 auto',
+    height: '100%',
     backgroundColor: '#efeae2',
+    boxShadow: '0 0 24px rgba(0,0,0,0.08)',
     overflow: 'hidden',
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   },
+
+  // En-tête
   entete: {
-    padding: '12px 16px',
-    backgroundColor: '#f0f2f5',
-    borderBottom: '1px solid #d1d7db',
     display: 'flex',
     alignItems: 'center',
-    gap: '12px',
+    gap: '10px',
+    padding: '10px 12px',
+    backgroundColor: '#008069',
+    color: 'white',
     flexShrink: 0,
-    zIndex: 10,
+  },
+  boutonRetour: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '50%',
+    border: 'none',
+    background: 'transparent',
+    color: 'white',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   avatar: {
     width: '40px',
@@ -37,87 +60,106 @@ const css = {
     justifyContent: 'center',
     alignItems: 'center',
     fontSize: '18px',
-    fontWeight: 'bold',
+    fontWeight: '700',
     flexShrink: 0,
   },
-  enteteTitre: { margin: 0, fontSize: '16px', fontWeight: '600', color: '#111b21' },
-  enteteStatut: { margin: '2px 0 0 0', fontSize: '12px', color: '#667781' },
+  enteteTitre: { margin: 0, fontSize: '16px', fontWeight: '600', lineHeight: 1.2 },
+  enteteStatut: { margin: '2px 0 0 0', fontSize: '12px', opacity: 0.85 },
+
+  // Messages
   zoneMessages: {
     flex: 1,
     minHeight: 0,
-    padding: '16px',
+    padding: '12px 14px',
     overflowY: 'auto',
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
+    gap: '4px',
     WebkitOverflowScrolling: 'touch',
+    overscrollBehavior: 'contain',
   },
-  separateurDate: { textAlign: 'center', margin: '12px 0' },
+  separateurDate: { display: 'flex', justifyContent: 'center', margin: '10px 0 6px' },
   badgeDate: {
-    backgroundColor: '#e1f3fb',
+    backgroundColor: '#ffffffd9',
     color: '#54656f',
     fontSize: '12px',
-    padding: '4px 12px',
+    padding: '5px 12px',
     borderRadius: '8px',
     fontWeight: '500',
     textTransform: 'capitalize',
+    boxShadow: '0 1px 1px rgba(0,0,0,0.08)',
   },
-  bulleWrapper: (isUser) => ({
-    alignSelf: isUser ? 'flex-end' : 'flex-start',
-    maxWidth: '85%',
+  ligne: (isUser) => ({
+    display: 'flex',
+    justifyContent: isUser ? 'flex-end' : 'flex-start',
   }),
   bulle: (isUser) => ({
+    maxWidth: '82%',
     backgroundColor: isUser ? '#d9fdd3' : '#ffffff',
     color: '#111b21',
-    padding: '8px 12px',
-    borderRadius: '8px',
-    borderTopRightRadius: isUser ? '0' : '8px',
-    borderTopLeftRadius: isUser ? '8px' : '0',
-    boxShadow: '0 1px 1px rgba(0,0,0,0.1)',
+    padding: '7px 10px 5px 10px',
+    borderRadius: '10px',
+    borderTopRightRadius: isUser ? '2px' : '10px',
+    borderTopLeftRadius: isUser ? '10px' : '2px',
+    boxShadow: '0 1px 1px rgba(0,0,0,0.12)',
     fontSize: '15px',
     lineHeight: '1.4',
     wordBreak: 'break-word',
+    whiteSpace: 'pre-wrap',
   }),
-  heure: { fontSize: '11px', color: '#667781', textAlign: 'right', marginTop: '4px', marginLeft: '10px' },
+  heure: {
+    fontSize: '11px',
+    color: '#667781',
+    textAlign: 'right',
+    marginTop: '2px',
+    marginLeft: '12px',
+  },
+
+  // Zone de saisie : une seule barre, l'input et le bouton sont DANS la même pilule
   zoneSaisie: {
-    padding: '10px 12px',
-    paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))',
-    backgroundColor: '#f0f2f5',
-    borderTop: '1px solid #d1d7db',
-    display: 'flex',
-    gap: '10px',
-    alignItems: 'center',
     flexShrink: 0,
+    padding: '8px 10px',
+    paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
+    backgroundColor: '#f0f2f5',
+  },
+  pilule: {
+    display: 'flex',
+    alignItems: 'center',
+    backgroundColor: 'white',
+    borderRadius: '26px',
+    padding: '4px 4px 4px 16px',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
   },
   input: {
     flex: 1,
-    padding: '12px 16px',
-    borderRadius: '24px',
+    minWidth: 0,
     border: 'none',
     outline: 'none',
-    fontSize: '16px',
-    backgroundColor: 'white',
-    minWidth: 0,
+    background: 'transparent',
+    fontSize: '16px', // évite le zoom automatique sur iPhone
+    padding: '10px 8px 10px 0',
+    color: '#111b21',
   },
-  boutonEnvoyer: {
-    width: '44px',
-    height: '44px',
+  boutonEnvoyer: (actif) => ({
+    width: '40px',
+    height: '40px',
     borderRadius: '50%',
-    backgroundColor: '#00a884',
+    backgroundColor: actif ? '#00a884' : '#c5ccd0',
     color: 'white',
     border: 'none',
-    cursor: 'pointer',
+    cursor: actif ? 'pointer' : 'default',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
     flexShrink: 0,
-  },
+    transition: 'background-color 0.15s',
+  }),
 };
 
 // Rend les liens cliquables
 function renderTexteAvecLiens(texte) {
   const urlRegex = /(https?:\/\/[^\s]+)/g;
-  const parties = texte.split(urlRegex);
+  const parties = String(texte).split(urlRegex);
 
   return parties.map((partie, index) => {
     if (/^https?:\/\//.test(partie)) {
@@ -127,7 +169,7 @@ function renderTexteAvecLiens(texte) {
           href={partie}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ color: '#007bff', textDecoration: 'underline', wordBreak: 'break-all' }}
+          style={{ color: '#027eb5', textDecoration: 'underline', wordBreak: 'break-all' }}
         >
           {partie}
         </a>
@@ -138,14 +180,14 @@ function renderTexteAvecLiens(texte) {
 }
 
 export default function Chat() {
+  const router = useRouter();
   const [messages, setMessages] = useState([]);
   const [nouveauMessage, setNouveauMessage] = useState('');
   const [chargement, setChargement] = useState(true);
   const [hauteur, setHauteur] = useState(null);
-  const messagesEndRef = useRef(null);
-  const conteneurRef = useRef(null);
+  const zoneMessagesRef = useRef(null);
 
-  // Bloque le scroll de la page pendant que le chat est affiché
+  // Bloque le scroll de la page derrière le chat
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -154,15 +196,12 @@ export default function Chat() {
     };
   }, []);
 
-  // Calcule la hauteur exacte disponible (de la position du chat jusqu'en bas de l'écran)
+  // Hauteur = hauteur réelle visible (s'adapte au clavier sur mobile)
   useLayoutEffect(() => {
     const calculer = () => {
-      if (!conteneurRef.current) return;
-      const top = conteneurRef.current.getBoundingClientRect().top;
-      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-      setHauteur(Math.max(300, viewportHeight - top - BAS_OFFSET));
+      setHauteur(window.visualViewport?.height ?? window.innerHeight);
+      window.scrollTo(0, 0);
     };
-
     calculer();
     window.addEventListener('resize', calculer);
     window.visualViewport?.addEventListener('resize', calculer);
@@ -170,7 +209,7 @@ export default function Chat() {
       window.removeEventListener('resize', calculer);
       window.visualViewport?.removeEventListener('resize', calculer);
     };
-  }, [chargement]);
+  }, []);
 
   const chargerMessages = async () => {
     try {
@@ -192,11 +231,15 @@ export default function Chat() {
     return () => clearInterval(interval);
   }, []);
 
+  // Descend en bas de la conversation (sans faire défiler la page)
   useEffect(() => {
-    if (!chargement) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (!chargement && zoneMessagesRef.current) {
+      zoneMessagesRef.current.scrollTo({
+        top: zoneMessagesRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
     }
-  }, [messages, chargement]);
+  }, [messages, chargement, hauteur]);
 
   const envoyerMessage = async (e) => {
     e.preventDefault();
@@ -234,85 +277,94 @@ export default function Chat() {
     return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   };
 
-  if (chargement) {
-    return (
-      <div style={{ display: 'flex', minHeight: '60vh', justifyContent: 'center', alignItems: 'center' }}>
-        <p style={{ color: '#888' }}>Chargement de la discussion...</p>
-      </div>
-    );
-  }
-
+  const actif = nouveauMessage.trim().length > 0;
   let dernierJour = null;
 
   return (
-    <div
-      ref={conteneurRef}
-      style={{
-        ...css.conteneur,
-        height: hauteur ? `${hauteur}px` : 'calc(100dvh - 60px)',
-      }}
-    >
-      <div style={css.entete}>
-        <div style={css.avatar}>S</div>
-        <div>
-          <h3 style={css.enteteTitre}>Support ExCrypt</h3>
-          <p style={css.enteteStatut}>En ligne</p>
+    <div style={{ ...css.racine, height: hauteur ? `${hauteur}px` : '100dvh' }}>
+      <div style={css.conteneur}>
+        {/* En-tête */}
+        <div style={css.entete}>
+          <button
+            type="button"
+            style={css.boutonRetour}
+            onClick={() => router.back()}
+            aria-label="Retour"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div style={css.avatar}>S</div>
+          <div>
+            <h3 style={css.enteteTitre}>Support ExCrypt</h3>
+            <p style={css.enteteStatut}>En ligne</p>
+          </div>
         </div>
-      </div>
 
-      <div style={css.zoneMessages}>
-        {messages.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#888', marginTop: '20px' }}>
-            Aucun message. Écrivez-nous pour commencer !
-          </p>
-        ) : (
-          messages.map((msg) => {
-            const jourDuMessage = new Date(msg.created_at).toDateString();
-            const afficherSeparateur = jourDuMessage !== dernierJour;
-            dernierJour = jourDuMessage;
+        {/* Messages */}
+        <div ref={zoneMessagesRef} style={css.zoneMessages}>
+          {chargement ? (
+            <p style={{ textAlign: 'center', color: '#667781', marginTop: '24px' }}>
+              Chargement de la discussion...
+            </p>
+          ) : messages.length === 0 ? (
+            <p style={{ textAlign: 'center', color: '#667781', marginTop: '24px' }}>
+              Aucun message. Écrivez-nous pour commencer !
+            </p>
+          ) : (
+            messages.map((msg) => {
+              const isUser = msg.expediteur === 'user';
+              const jourDuMessage = new Date(msg.created_at).toDateString();
+              const afficherSeparateur = jourDuMessage !== dernierJour;
+              dernierJour = jourDuMessage;
 
-            return (
-              <div key={msg.id} style={{ display: 'flex', flexDirection: 'column' }}>
-                {afficherSeparateur && (
-                  <div style={css.separateurDate}>
-                    <span style={css.badgeDate}>{formatDateSeparator(msg.created_at)}</span>
-                  </div>
-                )}
+              return (
+                <div key={msg.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {afficherSeparateur && (
+                    <div style={css.separateurDate}>
+                      <span style={css.badgeDate}>{formatDateSeparator(msg.created_at)}</span>
+                    </div>
+                  )}
 
-                <div style={css.bulleWrapper(msg.expediteur === 'user')}>
-                  <div style={css.bulle(msg.expediteur === 'user')}>
-                    {renderTexteAvecLiens(msg.contenu)}
-
-                    <div style={css.heure}>
-                      {new Date(msg.created_at).toLocaleTimeString('fr-FR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                  <div style={css.ligne(isUser)}>
+                    <div style={css.bulle(isUser)}>
+                      {renderTexteAvecLiens(msg.contenu)}
+                      <div style={css.heure}>
+                        {new Date(msg.created_at).toLocaleTimeString('fr-FR', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            );
-          })
-        )}
-        <div ref={messagesEndRef} />
-      </div>
+              );
+            })
+          )}
+        </div>
 
-      <form onSubmit={envoyerMessage} style={css.zoneSaisie}>
-        <input
-          type="text"
-          value={nouveauMessage}
-          onChange={(e) => setNouveauMessage(e.target.value)}
-          placeholder="Tapez un message"
-          style={css.input}
-        />
-        <button type="submit" style={css.boutonEnvoyer} aria-label="Envoyer">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="22" y1="2" x2="11" y2="13"></line>
-            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-          </svg>
-        </button>
-      </form>
+        {/* Saisie : input + bouton dans la même pilule */}
+        <form onSubmit={envoyerMessage} style={css.zoneSaisie}>
+          <div style={css.pilule}>
+            <input
+              type="text"
+              value={nouveauMessage}
+              onChange={(e) => setNouveauMessage(e.target.value)}
+              placeholder="Tapez un message"
+              style={css.input}
+              autoComplete="off"
+            />
+            <button type="submit" disabled={!actif} style={css.boutonEnvoyer(actif)} aria-label="Envoyer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
