@@ -65,7 +65,9 @@ const CSS = `
 .vente-page .vente-entete {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 8px;
+  width: 100%;
   margin-bottom: 12px;
 }
 
@@ -74,6 +76,26 @@ const CSS = `
   font-size: 22px;
   line-height: 1.1;
   letter-spacing: -0.02em;
+}
+
+/* Le cadre des étapes (composant Etapes) prend toute la largeur */
+.vente-page .vente-entete > *:not(h1) {
+  align-self: stretch;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box;
+}
+
+/* Sur téléphone : le cadre va jusqu'aux bords de l'écran */
+@media (max-width: 639px) {
+  .vente-page .vente-entete > *:not(h1) {
+    width: calc(100% + 32px) !important;
+    margin-left: -16px !important;
+    margin-right: -16px !important;
+    border-radius: 0;
+  }
 }
 
 /* Panneau d'étape */
