@@ -1,14 +1,17 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+
+// Si tu as une barre de navigation fixe EN BAS de l'écran (ex: menu mobile),
+// mets sa hauteur ici (ex: 64). Sinon laisse 0.
+const BAS_OFFSET = 0;
 
 const css = {
   conteneur: {
     display: 'flex',
     flexDirection: 'column',
-    height: 'calc(100dvh - 60px)',
     width: '100%',
-    maxWidth: '800px', 
+    maxWidth: '800px',
     margin: '0 auto',
     backgroundColor: '#efeae2',
     overflow: 'hidden',
@@ -41,12 +44,13 @@ const css = {
   enteteStatut: { margin: '2px 0 0 0', fontSize: '12px', color: '#667781' },
   zoneMessages: {
     flex: 1,
+    minHeight: 0,
     padding: '16px',
-    overflowY: 'auto', 
+    overflowY: 'auto',
     display: 'flex',
     flexDirection: 'column',
     gap: '8px',
-    WebkitOverflowScrolling: 'touch', 
+    WebkitOverflowScrolling: 'touch',
   },
   separateurDate: { textAlign: 'center', margin: '12px 0' },
   badgeDate: {
@@ -75,17 +79,15 @@ const css = {
     wordBreak: 'break-word',
   }),
   heure: { fontSize: '11px', color: '#667781', textAlign: 'right', marginTop: '4px', marginLeft: '10px' },
-  
-  // 🔥 SEULE MODIFICATION ICI : On s'assure que la zone de saisie est bien visible
   zoneSaisie: {
     padding: '10px 12px',
+    paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))',
     backgroundColor: '#f0f2f5',
     borderTop: '1px solid #d1d7db',
     display: 'flex',
     gap: '10px',
     alignItems: 'center',
-    flexShrink: 0, 
-    paddingBottom: '12px', 
+    flexShrink: 0,
   },
   input: {
     flex: 1,
@@ -93,9 +95,9 @@ const css = {
     borderRadius: '24px',
     border: 'none',
     outline: 'none',
-    fontSize: '16px', 
+    fontSize: '16px',
     backgroundColor: 'white',
-    minWidth: 0, 
+    minWidth: 0,
   },
   boutonEnvoyer: {
     width: '44px',
@@ -109,15 +111,41 @@ const css = {
     justifyContent: 'center',
     alignItems: 'center',
     flexShrink: 0,
-  }
+  },
 };
+
+// Rend les liens cliquables
+function renderTexteAvecLiens(texte) {
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const parties = texte.split(urlRegex);
+
+  return parties.map((partie, index) => {
+    if (/^https?:\/\//.test(partie)) {
+      return (
+        <a
+          key={index}
+          href={partie}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: '#007bff', textDecoration: 'underline', wordBreak: 'break-all' }}
+        >
+          {partie}
+        </a>
+      );
+    }
+    return <span key={index}>{partie}</span>;
+  });
+}
 
 export default function Chat() {
   const [messages, setMessages] = useState([]);
   const [nouveauMessage, setNouveauMessage] = useState('');
   const [chargement, setChargement] = useState(true);
+  const [hauteur, setHauteur] = useState(null);
   const messagesEndRef = useRef(null);
+  const conteneurRef = useRef(null);
 
+  // Bloque le scroll de la page pendant que le chat est affiché
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -125,6 +153,24 @@ export default function Chat() {
       document.body.style.overflow = originalOverflow;
     };
   }, []);
+
+  // Calcule la hauteur exacte disponible (de la position du chat jusqu'en bas de l'écran)
+  useLayoutEffect(() => {
+    const calculer = () => {
+      if (!conteneurRef.current) return;
+      const top = conteneurRef.current.getBoundingClientRect().top;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      setHauteur(Math.max(300, viewportHeight - top - BAS_OFFSET));
+    };
+
+    calculer();
+    window.addEventListener('resize', calculer);
+    window.visualViewport?.addEventListener('resize', calculer);
+    return () => {
+      window.removeEventListener('resize', calculer);
+      window.visualViewport?.removeEventListener('resize', calculer);
+    };
+  }, [chargement]);
 
   const chargerMessages = async () => {
     try {
@@ -159,7 +205,10 @@ export default function Chat() {
     const contenu = nouveauMessage;
     setNouveauMessage('');
 
-    setMessages((prev) => [...prev, { id: Date.now(), expediteur: 'user', contenu, created_at: new Date().toISOString() }]);
+    setMessages((prev) => [
+      ...prev,
+      { id: Date.now(), expediteur: 'user', contenu, created_at: new Date().toISOString() },
+    ]);
 
     try {
       await fetch('/api/messages', {
@@ -180,14 +229,14 @@ export default function Chat() {
     yesterday.setDate(yesterday.getDate() - 1);
 
     if (date.toDateString() === today.toDateString()) return "Aujourd'hui";
-    if (date.toDateString() === yesterday.toDateString()) return "Hier";
-    
+    if (date.toDateString() === yesterday.toDateString()) return 'Hier';
+
     return date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   };
 
   if (chargement) {
     return (
-      <div style={{ display: 'flex', height: '100dvh', justifyContent: 'center', alignItems: 'center' }}>
+      <div style={{ display: 'flex', minHeight: '60vh', justifyContent: 'center', alignItems: 'center' }}>
         <p style={{ color: '#888' }}>Chargement de la discussion...</p>
       </div>
     );
@@ -196,8 +245,13 @@ export default function Chat() {
   let dernierJour = null;
 
   return (
-    <div style={css.conteneur}>
-      
+    <div
+      ref={conteneurRef}
+      style={{
+        ...css.conteneur,
+        height: hauteur ? `${hauteur}px` : 'calc(100dvh - 60px)',
+      }}
+    >
       <div style={css.entete}>
         <div style={css.avatar}>S</div>
         <div>
@@ -221,17 +275,19 @@ export default function Chat() {
               <div key={msg.id} style={{ display: 'flex', flexDirection: 'column' }}>
                 {afficherSeparateur && (
                   <div style={css.separateurDate}>
-                    <span style={css.badgeDate}>
-                      {formatDateSeparator(msg.created_at)}
-                    </span>
+                    <span style={css.badgeDate}>{formatDateSeparator(msg.created_at)}</span>
                   </div>
                 )}
 
                 <div style={css.bulleWrapper(msg.expediteur === 'user')}>
                   <div style={css.bulle(msg.expediteur === 'user')}>
-                    {msg.contenu}
+                    {renderTexteAvecLiens(msg.contenu)}
+
                     <div style={css.heure}>
-                      {new Date(msg.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(msg.created_at).toLocaleTimeString('fr-FR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </div>
                   </div>
                 </div>
@@ -250,7 +306,7 @@ export default function Chat() {
           placeholder="Tapez un message"
           style={css.input}
         />
-        <button type="submit" style={css.boutonEnvoyer}>
+        <button type="submit" style={css.boutonEnvoyer} aria-label="Envoyer">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="22" y1="2" x2="11" y2="13"></line>
             <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
