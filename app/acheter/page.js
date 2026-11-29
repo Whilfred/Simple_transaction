@@ -50,9 +50,9 @@ const st = {
   actions: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '10px',
+    gap: '8px',
     width: '100%',
-    marginTop: '8px',
+    marginTop: '4px',
   },
   boutonSupport: {
     display: 'flex',
@@ -60,7 +60,7 @@ const st = {
     justifyContent: 'center',
     gap: '10px',
     width: '100%',
-    padding: '15px 20px',
+    padding: '14px 20px',
     borderRadius: '14px',
     border: 'none',
     background: 'linear-gradient(135deg, #25D366 0%, #00a884 100%)',
@@ -76,7 +76,7 @@ const st = {
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
-    padding: '14px 20px',
+    padding: '13px 20px',
     borderRadius: '14px',
     border: '1.5px solid #00a884',
     backgroundColor: '#ffffff',
@@ -88,13 +88,565 @@ const st = {
   lienDiscret: {
     display: 'block',
     textAlign: 'center',
-    padding: '10px',
+    padding: '8px',
     color: '#667781',
     fontSize: '14px',
     fontWeight: 500,
     textDecoration: 'none',
   },
 };
+
+// CSS de la page (intégré : pas de fichier séparé)
+const CSS = `
+.achat-page {
+  --vert: #00a884;
+  --vert-fonce: #008069;
+  --vert-clair: #e7f8f3;
+  --encre: #111b21;
+  --gris: #667781;
+  --bord: #e3e7ea;
+  --fond: #f6f7f9;
+  --rouge: #d92d20;
+  --rouge-clair: #fef3f2;
+  --orange-clair: #fff7e6;
+  --rayon: 14px;
+
+  /* Hauteur de ta barre Accueil / Opérations / Messages si elle est fixe en bas.
+     Mets 0px si elle n'est pas fixe. */
+  --nav-bas: 64px;
+
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 8px 16px calc(var(--nav-bas) + 8px);
+  box-sizing: border-box;
+  color: var(--encre);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.achat-page *,
+.achat-page *::before,
+.achat-page *::after {
+  box-sizing: border-box;
+}
+
+/* En-tête : titre + étapes */
+.achat-page .achat-entete {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.achat-page .achat-entete h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* Panneau d'étape */
+.achat-page .etp-panneau {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: achat-entree 0.25s ease-out both;
+}
+
+@keyframes achat-entree {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.achat-page .achat-bloc-titre { display: block; }
+
+.achat-page .etp-compteur {
+  margin: 0 0 1px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--gris);
+}
+
+.achat-page .achat-bloc-titre h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+
+.achat-page .achat-bloc-titre p:not(.etp-compteur) {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--gris);
+}
+
+/* Champs */
+.achat-page .champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.achat-page .champ label {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.achat-page input[type='text'],
+.achat-page input[type='number'],
+.achat-page input[type='tel'],
+.achat-page input:not([type]),
+.achat-page select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--bord);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--encre);
+  font-size: 16px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.achat-page input:focus,
+.achat-page select:focus {
+  border-color: var(--vert);
+  box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.15);
+}
+
+.achat-page input[aria-invalid='true'] {
+  border-color: var(--rouge);
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.1);
+}
+
+.achat-page input[type='number']::-webkit-outer-spin-button,
+.achat-page input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.achat-page input[type='number'] { -moz-appearance: textfield; }
+
+/* Champ montant avec FCFA intégré */
+.achat-page .achat-montant-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.achat-page .achat-montant-input input {
+  padding-right: 72px;
+  font-size: 20px;
+  font-weight: 700;
+  min-height: 54px;
+}
+
+.achat-page .achat-devise {
+  position: absolute;
+  right: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--gris);
+  pointer-events: none;
+}
+
+.achat-page .achat-montant-input.invalide input { border-color: var(--rouge); }
+
+.achat-page .achat-aide {
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--gris);
+}
+
+.achat-page .achat-erreur {
+  font-size: 12.5px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--rouge);
+}
+
+/* Estimation */
+.achat-page .achat-estimation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--rayon);
+  background: linear-gradient(135deg, #0b2e26, #0f4a3b);
+  color: #fff;
+}
+
+.achat-page .estimation-label {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.2;
+  opacity: 0.8;
+  margin-bottom: 2px;
+}
+
+.achat-page .estimation-valeur {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.achat-page .estimation-valeur span {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.achat-page .estimation-icone {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 16px;
+}
+
+.achat-page .achat-note-taux {
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--gris);
+}
+
+/* Puce crypto */
+.achat-page .etp-puce {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 999px;
+  background: var(--fond);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* Bandeaux info / avertissement */
+.achat-page .etp-info,
+.achat-page .achat-avertissement,
+.achat-page .confirmation-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.achat-page .etp-info,
+.achat-page .confirmation-note {
+  background: var(--vert-clair);
+  color: #0b4a3b;
+}
+
+.achat-page .achat-avertissement {
+  background: var(--orange-clair);
+  color: #7a4b00;
+}
+
+.achat-page .etp-info p,
+.achat-page .achat-avertissement p,
+.achat-page .confirmation-note p { margin: 0; }
+
+.achat-page .etp-info > span,
+.achat-page .achat-avertissement > span,
+.achat-page .confirmation-note > span {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.achat-page .achat-erreur-global {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--rouge-clair);
+  color: var(--rouge);
+  font-size: 13.5px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+/* Téléphone */
+.achat-page .achat-telephone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Récapitulatif */
+.achat-page .etp-recap {
+  border: 1.5px solid var(--bord);
+  border-radius: var(--rayon);
+  background: #fff;
+  overflow: hidden;
+}
+
+.achat-page .etp-recap-titre {
+  margin: 0;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--fond);
+  border-bottom: 1px solid var(--bord);
+}
+
+.achat-page .etp-recap dl { margin: 0; }
+
+.achat-page .etp-recap-ligne {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'label action'
+    'valeur action';
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--bord);
+}
+
+.achat-page .etp-recap-ligne:last-child { border-bottom: none; }
+
+.achat-page .etp-recap-ligne dt {
+  grid-area: label;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--gris);
+}
+
+.achat-page .etp-recap-ligne dd {
+  grid-area: valeur;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.achat-page .etp-modifier {
+  grid-area: action;
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--vert-clair);
+  color: var(--vert-fonce);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Barre d'actions collée en bas */
+.achat-page .achat-pied-formulaire {
+  position: sticky;
+  bottom: calc(var(--nav-bas) + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  margin: 12px -16px 0;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--bord);
+}
+
+.achat-page .achat-securite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--gris);
+}
+
+.achat-page .etp-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.achat-page .etp-actions .bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s, opacity 0.15s;
+}
+
+.achat-page .etp-actions .bouton:active { transform: scale(0.97); }
+
+.achat-page .etp-actions .etp-retour {
+  flex: 0 0 auto;
+  border: 1.5px solid var(--bord);
+  background: #fff;
+  color: var(--encre);
+}
+
+.achat-page .etp-actions .achat-submit {
+  flex: 1;
+  border: none;
+  background: linear-gradient(135deg, #25d366, #00a884);
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(0, 168, 132, 0.26);
+}
+
+.achat-page .etp-actions .achat-submit:disabled {
+  opacity: 0.7;
+  box-shadow: none;
+}
+
+.achat-page .achat-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: achat-tourne 0.7s linear infinite;
+}
+
+@keyframes achat-tourne {
+  to { transform: rotate(360deg); }
+}
+
+/* Confirmation */
+.achat-page .confirmation-achat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  padding-top: 4px;
+  animation: achat-entree 0.3s ease-out both;
+}
+
+.achat-page .achat-surtitre {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--vert-fonce);
+}
+
+.achat-page .confirmation-icone {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--vert-clair);
+  color: var(--vert);
+}
+
+.achat-page .confirmation-icone svg {
+  width: 32px;
+  height: 32px;
+}
+
+.achat-page .confirmation-achat h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.achat-page .confirmation-description {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--gris);
+}
+
+.achat-page .reference-achat,
+.achat-page .confirmation-detail {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--bord);
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+}
+
+.achat-page .reference-achat {
+  background: var(--vert-clair);
+  border-color: transparent;
+}
+
+.achat-page .reference-achat span,
+.achat-page .confirmation-detail span {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--gris);
+}
+
+.achat-page .reference-achat strong {
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  color: var(--vert-fonce);
+}
+
+.achat-page .confirmation-detail strong { font-size: 15px; }
+
+.achat-page .confirmation-note {
+  width: 100%;
+  text-align: left;
+}
+
+/* Tablette / ordinateur */
+@media (min-width: 640px) {
+  .achat-page {
+    padding-top: 24px;
+    padding-bottom: 40px;
+  }
+  .achat-page .achat-pied-formulaire {
+    margin: 16px 0 0;
+    border: 1px solid var(--bord);
+    border-radius: var(--rayon);
+  }
+}
+
+/* Moins de mouvement si demandé */
+@media (prefers-reduced-motion: reduce) {
+  .achat-page .etp-panneau,
+  .achat-page .confirmation-achat { animation: none; }
+  .achat-page .etp-actions .bouton { transition: none; }
+}
+`;
 
 function raccourcir(adresse) {
   const a = adresse.trim();
@@ -286,6 +838,8 @@ export default function Acheter() {
   if (envoye) {
     return (
       <section className="page achat-page">
+        <style>{CSS}</style>
+
         <div className="confirmation-achat">
           <div className="confirmation-icone">
             <svg
@@ -366,33 +920,17 @@ export default function Acheter() {
 
   return (
     <section className="page achat-page">
-      {/* En-tête */}
+      <style>{CSS}</style>
+
+      {/* En-tête : juste le titre, puis les étapes */}
       <header className="achat-entete">
-        <Link href="/accueil" className="achat-retour">
-          <span aria-hidden="true">←</span> Accueil
-        </Link>
-
-        <div className="achat-surtitre">
-          <span className="achat-point" />
-          ACHAT DE CRYPTOMONNAIES
-        </div>
-
-        <h1>Acheter des cryptomonnaies</h1>
-
-        {etape === 0 && (
-          <p className="achat-description">
-            Payez en FCFA avec votre opérateur Mobile Money et recevez
-            vos cryptomonnaies à l'adresse indiquée.
-          </p>
-        )}
-
+        <h1>Achat de crypto</h1>
         <Etapes etapes={ETAPES} courante={etape} />
       </header>
 
       <form onSubmit={soumettre} className="formulaire achat-formulaire" noValidate>
         <div className="achat-bloc etp-panneau" key={etape}>
           <div className="achat-bloc-titre">
-            <span className="achat-numero">{`0${etape + 1}`}</span>
             <div>
               <p className="etp-compteur">
                 Étape {etape + 1} sur {ETAPES.length}
