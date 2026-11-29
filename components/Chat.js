@@ -1,54 +1,35 @@
 'use client';
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+
+// Hauteur de ta barre du bas (Accueil / Opérations / Messages).
+// null = détection automatique. Si ça laisse encore un vide ou chevauche, mets la valeur en px (ex: 64).
+const NAV_BAS_MANUEL = null;
 
 const css = {
-  // Plein écran fixe : plus aucun espace possible autour
-  racine: {
+  conteneur: {
     position: 'fixed',
-    top: 0,
     left: 0,
     right: 0,
-    zIndex: 1000,
-    display: 'flex',
-    justifyContent: 'center',
-    backgroundColor: '#d9d4cc',
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-  },
-  conteneur: {
-    display: 'flex',
-    flexDirection: 'column',
+    margin: '0 auto',
     width: '100%',
     maxWidth: '800px',
-    height: '100%',
+    display: 'flex',
+    flexDirection: 'column',
     backgroundColor: '#efeae2',
-    boxShadow: '0 0 24px rgba(0,0,0,0.08)',
     overflow: 'hidden',
+    zIndex: 1,
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   },
-
-  // En-tête
   entete: {
+    padding: '12px 16px',
+    backgroundColor: '#f0f2f5',
+    borderBottom: '1px solid #d1d7db',
     display: 'flex',
     alignItems: 'center',
-    gap: '10px',
-    padding: '10px 12px',
-    backgroundColor: '#008069',
-    color: 'white',
+    gap: '12px',
     flexShrink: 0,
-  },
-  boutonRetour: {
-    width: '36px',
-    height: '36px',
-    borderRadius: '50%',
-    border: 'none',
-    background: 'transparent',
-    color: 'white',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+    zIndex: 10,
   },
   avatar: {
     width: '40px',
@@ -60,13 +41,11 @@ const css = {
     justifyContent: 'center',
     alignItems: 'center',
     fontSize: '18px',
-    fontWeight: '700',
+    fontWeight: 'bold',
     flexShrink: 0,
   },
-  enteteTitre: { margin: 0, fontSize: '16px', fontWeight: '600', lineHeight: 1.2 },
-  enteteStatut: { margin: '2px 0 0 0', fontSize: '12px', opacity: 0.85 },
-
-  // Messages
+  enteteTitre: { margin: 0, fontSize: '16px', fontWeight: '600', color: '#111b21' },
+  enteteStatut: { margin: '2px 0 0 0', fontSize: '12px', color: '#667781' },
   zoneMessages: {
     flex: 1,
     minHeight: 0,
@@ -80,14 +59,13 @@ const css = {
   },
   separateurDate: { display: 'flex', justifyContent: 'center', margin: '10px 0 6px' },
   badgeDate: {
-    backgroundColor: '#ffffffd9',
+    backgroundColor: '#e1f3fb',
     color: '#54656f',
     fontSize: '12px',
-    padding: '5px 12px',
+    padding: '4px 12px',
     borderRadius: '8px',
     fontWeight: '500',
     textTransform: 'capitalize',
-    boxShadow: '0 1px 1px rgba(0,0,0,0.08)',
   },
   ligne: (isUser) => ({
     display: 'flex',
@@ -114,13 +92,11 @@ const css = {
     marginTop: '2px',
     marginLeft: '12px',
   },
-
-  // Zone de saisie : une seule barre, l'input et le bouton sont DANS la même pilule
   zoneSaisie: {
     flexShrink: 0,
     padding: '8px 10px',
-    paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
     backgroundColor: '#f0f2f5',
+    borderTop: '1px solid #d1d7db',
   },
   pilule: {
     display: 'flex',
@@ -128,7 +104,6 @@ const css = {
     backgroundColor: 'white',
     borderRadius: '26px',
     padding: '4px 4px 4px 16px',
-    boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
   },
   input: {
     flex: 1,
@@ -136,7 +111,7 @@ const css = {
     border: 'none',
     outline: 'none',
     background: 'transparent',
-    fontSize: '16px', // évite le zoom automatique sur iPhone
+    fontSize: '16px',
     padding: '10px 8px 10px 0',
     color: '#111b21',
   },
@@ -156,6 +131,30 @@ const css = {
   }),
 };
 
+// Mesure la hauteur de la barre fixe collée en bas de l'écran (hors chat)
+function mesurerNavBas(chatEl) {
+  if (NAV_BAS_MANUEL !== null) return NAV_BAS_MANUEL;
+  const h = window.innerHeight;
+  const w = window.innerWidth;
+  let hauteur = 0;
+  document.body.querySelectorAll('*').forEach((el) => {
+    if (chatEl && (chatEl === el || chatEl.contains(el))) return;
+    const style = window.getComputedStyle(el);
+    if (style.position !== 'fixed' && style.position !== 'sticky') return;
+    const r = el.getBoundingClientRect();
+    if (
+      r.height >= 30 &&
+      r.height <= 200 &&
+      r.width >= w * 0.5 &&
+      r.top > h / 2 &&
+      r.bottom >= h - 2
+    ) {
+      hauteur = Math.max(hauteur, r.height);
+    }
+  });
+  return hauteur;
+}
+
 // Rend les liens cliquables
 function renderTexteAvecLiens(texte) {
   const urlRegex = /(https?:\/\/[^\s]+)/g;
@@ -169,7 +168,7 @@ function renderTexteAvecLiens(texte) {
           href={partie}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ color: '#027eb5', textDecoration: 'underline', wordBreak: 'break-all' }}
+          style={{ color: '#007bff', textDecoration: 'underline', wordBreak: 'break-all' }}
         >
           {partie}
         </a>
@@ -180,14 +179,15 @@ function renderTexteAvecLiens(texte) {
 }
 
 export default function Chat() {
-  const router = useRouter();
   const [messages, setMessages] = useState([]);
   const [nouveauMessage, setNouveauMessage] = useState('');
   const [chargement, setChargement] = useState(true);
-  const [hauteur, setHauteur] = useState(null);
+  const [boite, setBoite] = useState(null); // { top, height }
+  const repereRef = useRef(null);
+  const conteneurRef = useRef(null);
   const zoneMessagesRef = useRef(null);
+  const topRef = useRef(null);
 
-  // Bloque le scroll de la page derrière le chat
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -196,16 +196,27 @@ export default function Chat() {
     };
   }, []);
 
-  // Hauteur = hauteur réelle visible (s'adapte au clavier sur mobile)
+  // Place le chat entre le header du site et la barre du bas, sans aucun vide
   useLayoutEffect(() => {
+    if (repereRef.current && topRef.current === null) {
+      topRef.current = Math.max(0, repereRef.current.getBoundingClientRect().top);
+    }
+
     const calculer = () => {
-      setHauteur(window.visualViewport?.height ?? window.innerHeight);
+      const top = topRef.current ?? 0;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      const clavierOuvert = window.innerHeight - vh > 120;
+      const navBas = clavierOuvert ? 0 : mesurerNavBas(conteneurRef.current);
+      setBoite({ top, height: Math.max(240, vh - top - navBas) });
       window.scrollTo(0, 0);
     };
+
     calculer();
+    const t = setTimeout(calculer, 300); // re-mesure une fois le layout complètement rendu
     window.addEventListener('resize', calculer);
     window.visualViewport?.addEventListener('resize', calculer);
     return () => {
+      clearTimeout(t);
       window.removeEventListener('resize', calculer);
       window.visualViewport?.removeEventListener('resize', calculer);
     };
@@ -231,7 +242,6 @@ export default function Chat() {
     return () => clearInterval(interval);
   }, []);
 
-  // Descend en bas de la conversation (sans faire défiler la page)
   useEffect(() => {
     if (!chargement && zoneMessagesRef.current) {
       zoneMessagesRef.current.scrollTo({
@@ -239,7 +249,7 @@ export default function Chat() {
         behavior: 'smooth',
       });
     }
-  }, [messages, chargement, hauteur]);
+  }, [messages, chargement, boite?.height]);
 
   const envoyerMessage = async (e) => {
     e.preventDefault();
@@ -281,21 +291,20 @@ export default function Chat() {
   let dernierJour = null;
 
   return (
-    <div style={{ ...css.racine, height: hauteur ? `${hauteur}px` : '100dvh' }}>
-      <div style={css.conteneur}>
-        {/* En-tête */}
+    <>
+      {/* Repère invisible : mesure où commence le contenu sous le header du site */}
+      <div ref={repereRef} style={{ height: 0 }} />
+
+      <div
+        ref={conteneurRef}
+        style={{
+          ...css.conteneur,
+          top: boite ? `${boite.top}px` : 0,
+          height: boite ? `${boite.height}px` : 'calc(100dvh - 120px)',
+          visibility: boite ? 'visible' : 'hidden',
+        }}
+      >
         <div style={css.entete}>
-          <button
-            type="button"
-            style={css.boutonRetour}
-            onClick={() => router.back()}
-            aria-label="Retour"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </button>
           <div style={css.avatar}>S</div>
           <div>
             <h3 style={css.enteteTitre}>Support ExCrypt</h3>
@@ -303,14 +312,13 @@ export default function Chat() {
           </div>
         </div>
 
-        {/* Messages */}
         <div ref={zoneMessagesRef} style={css.zoneMessages}>
           {chargement ? (
-            <p style={{ textAlign: 'center', color: '#667781', marginTop: '24px' }}>
+            <p style={{ textAlign: 'center', color: '#888', marginTop: '20px' }}>
               Chargement de la discussion...
             </p>
           ) : messages.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#667781', marginTop: '24px' }}>
+            <p style={{ textAlign: 'center', color: '#888', marginTop: '20px' }}>
               Aucun message. Écrivez-nous pour commencer !
             </p>
           ) : (
@@ -345,7 +353,6 @@ export default function Chat() {
           )}
         </div>
 
-        {/* Saisie : input + bouton dans la même pilule */}
         <form onSubmit={envoyerMessage} style={css.zoneSaisie}>
           <div style={css.pilule}>
             <input
@@ -365,6 +372,6 @@ export default function Chat() {
           </div>
         </form>
       </div>
-    </div>
+    </>
   );
 }
