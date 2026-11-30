@@ -10,9 +10,8 @@ import { ajouterCommande, lire } from '@/lib/storage';
 
 import '../etapes.css';
 
-// La vente se fait en 3 étapes : crypto, paiement, puis dépôt des cryptos.
 const ETAPES = ['Crypto', 'Paiement', 'Dépôt'];
-const NB_ETAPES_FORMULAIRE = 2; // les 2 premières sont dans le formulaire
+const NB_ETAPES_FORMULAIRE = 2;
 const DERNIERE_FORMULAIRE = NB_ETAPES_FORMULAIRE - 1;
 
 const TEXTES = [
