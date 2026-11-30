@@ -989,7 +989,7 @@ export default function Vendre() {
                 </>
               ) : etape === DERNIERE_FORMULAIRE ? (
                 <>
-                  Obtenir mon adresse de dépôt
+                  Continuer
                   <span aria-hidden="true">→</span>
                 </>
               ) : (
