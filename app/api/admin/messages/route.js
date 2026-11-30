@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { envoyerNotification } from '@/lib/push'; // 🔥 IMPORT AJOUTÉ
 
 export async function GET() {
   try {
@@ -34,12 +35,34 @@ export async function POST(request) {
       return NextResponse.json({ erreur: 'Données manquantes' }, { status: 400 });
     }
 
+    // 1. Insérer le message
     const newMessage = await query(
       'INSERT INTO messages (conversation_id, expediteur, contenu) VALUES ($1, $2, $3) RETURNING *',
       [conversationId, 'admin', contenu]
     );
 
+    // 2. Mettre à jour la date de la conversation
     await query('UPDATE conversations SET updated_at = now() WHERE id = $1', [conversationId]);
+
+    // 🔥 NOUVEAU : Récupérer l'utilisateur lié à cette conversation et lui envoyer une notif
+    const convRes = await query(
+      'SELECT user_id FROM conversations WHERE id = $1',
+      [conversationId]
+    );
+
+    if (convRes.rows.length > 0 && convRes.rows[0].user_id) {
+      const userId = convRes.rows[0].user_id;
+      
+      // On coupe le message s'il est trop long pour la notification
+      const extrait = contenu.length > 60 ? contenu.substring(0, 60) + '...' : contenu;
+
+      await envoyerNotification(userId, {
+        title: 'Nouveau message du support 💬',
+        body: extrait,
+        url: '/messages', // Lien vers la page de chat du client
+        tag: 'message-admin',
+      });
+    }
 
     return NextResponse.json({ message: newMessage.rows[0] });
   } catch (error) {

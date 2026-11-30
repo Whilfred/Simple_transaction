@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import ClocheNotifications from '@/components/ClocheNotifications';
 
 const css = {
   page: {
@@ -154,14 +155,19 @@ export default function Accueil() {
             </div>
           </div>
 
-          <button type="button" style={css.iconeBtn} onClick={partager} aria-label="Partager ExCrypt">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={css.iconeBtnSvg} aria-hidden="true">
-              <circle cx="18" cy="5" r="3" />
-              <circle cx="6" cy="12" r="3" />
-              <circle cx="18" cy="19" r="3" />
-              <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
-            </svg>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {/* 🔔 LA CLOCHE DE NOTIFICATION EST ICI */}
+            <ClocheNotifications />
+
+            <button type="button" style={css.iconeBtn} onClick={partager} aria-label="Partager ExCrypt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={css.iconeBtnSvg} aria-hidden="true">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+              </svg>
+            </button>
+          </div>
         </header>
 
         <div style={css.corps}>
@@ -218,7 +224,6 @@ export default function Accueil() {
               <span style={css.tuileLabel}>Support</span>
             </Link>
 
-            {/* 🔥 BOUTON À PROPOS : Il reste une tuile normale et se place à gauche */}
             <Link href="/a-propos" style={css.tuile}>
               <span style={{ ...css.tuileIcone, ...css.teal }}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={css.tuileIconeSvg} aria-hidden="true">

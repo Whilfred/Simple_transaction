@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { cookies } from 'next/headers';
 import { lireSessionUser, USER_COOKIE } from '@/lib/auth';
+import { envoyerNotification } from '@/lib/push'; // 🔥 IMPORT AJOUTÉ
 
 export const dynamic = 'force-dynamic';
 
@@ -13,18 +14,15 @@ export async function GET() {
 
     if (!userId) return NextResponse.json({ erreur: 'Non autorisé' }, { status: 401 });
 
-    // On cherche la conversation liée à CET utilisateur
     let convRes = await query('SELECT id FROM conversations WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1', [userId]);
     
     if (convRes.rows.length === 0) {
-      // S'il n'y en a pas, on en crée une nouvelle
       const newConv = await query('INSERT INTO conversations (user_id) VALUES ($1) RETURNING id', [userId]);
       return NextResponse.json({ messages: [], conversationId: newConv.rows[0].id });
     }
 
     const conversationId = convRes.rows[0].id;
 
-    // Récupérer les messages
     const messagesRes = await query(
       'SELECT id, expediteur, contenu, created_at FROM messages WHERE conversation_id = $1 ORDER BY created_at ASC',
       [conversationId]
@@ -46,7 +44,6 @@ export async function POST(request) {
     if (!userId) return NextResponse.json({ erreur: 'Non autorisé' }, { status: 401 });
 
     const { contenu } = await request.json();
-
     if (!contenu) return NextResponse.json({ erreur: 'Le message est vide' }, { status: 400 });
 
     // Chercher ou créer la conversation
@@ -67,6 +64,21 @@ export async function POST(request) {
     );
 
     await query('UPDATE conversations SET updated_at = now() WHERE id = $1', [conversationId]);
+
+    // 🔥 NOUVEAU : Notifier tous les admins (ou un admin spécifique)
+    // On cherche les utilisateurs qui sont admin (si tu as un rôle dans la table users)
+    // Ici, on suppose que l'admin principal a l'email 'fathanemarcos169@gmail.com'
+    // (à adapter selon ta logique d'admin)
+    const adminRes = await query("SELECT id FROM users WHERE email = 'fathanemarcos169@gmail.com' LIMIT 1");
+    
+    if (adminRes.rows.length > 0) {
+      await envoyerNotification(adminRes.rows[0].id, {
+        title: 'Nouveau message client 💬',
+        body: contenu.substring(0, 80) + (contenu.length > 80 ? '...' : ''),
+        url: '/admin/messages', // Lien vers la page admin des messages
+        tag: 'message-client',
+      });
+    }
 
     return NextResponse.json({ message: newMessage.rows[0] });
   } catch (error) {
