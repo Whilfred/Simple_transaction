@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { cookies } from 'next/headers';
 import { lireSessionUser, USER_COOKIE } from '@/lib/auth';
-import { envoyerNotification } from '@/lib/push'; // 🔥 IMPORT AJOUTÉ
+import { envoyerNotification } from '@/lib/push';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,17 +65,20 @@ export async function POST(request) {
 
     await query('UPDATE conversations SET updated_at = now() WHERE id = $1', [conversationId]);
 
-    // 🔥 NOUVEAU : Notifier tous les admins (ou un admin spécifique)
-    // On cherche les utilisateurs qui sont admin (si tu as un rôle dans la table users)
-    // Ici, on suppose que l'admin principal a l'email 'fathanemarcos169@gmail.com'
-    // (à adapter selon ta logique d'admin)
+    // 🔥 NOTIFICATION À L'ADMIN
+    // 1. Récupérer le prénom du client
+    const clientRes = await query("SELECT prenom FROM users WHERE id = $1", [userId]);
+    const prenomClient = clientRes.rows[0]?.prenom || 'un client';
+
+    // 2. Trouver l'admin
     const adminRes = await query("SELECT id FROM users WHERE email = 'fathanemarcos169@gmail.com' LIMIT 1");
     
+    // 3. Envoyer la notification
     if (adminRes.rows.length > 0) {
       await envoyerNotification(adminRes.rows[0].id, {
-        title: 'Nouveau message client 💬',
+        title: `Message de ${prenomClient} 💬`, // 👈 Titre avec le prénom
         body: contenu.substring(0, 80) + (contenu.length > 80 ? '...' : ''),
-        url: '/admin/messages', // Lien vers la page admin des messages
+        url: '/admin/messages',
         tag: 'message-client',
       });
     }
