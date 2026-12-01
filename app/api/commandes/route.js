@@ -3,8 +3,9 @@ import { randomBytes } from 'crypto';
 import { query } from '@/lib/db';
 import { CRYPTOS, ADRESSES_DEPOT, PAYS, operateursDe } from '@/lib/config';
 import { adresseValide } from '@/lib/adresses';
-import { cookies } from 'next/headers'; // 🔥 AJOUT
-import { lireSessionUser, USER_COOKIE } from '@/lib/auth'; // 🔥 AJOUT
+import { cookies } from 'next/headers';
+import { lireSessionUser, USER_COOKIE } from '@/lib/auth';
+import { envoyerNotification } from '@/lib/push';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,7 +107,6 @@ export async function POST(request) {
   const { ligne, adresseDepot, erreur } = valider(corps);
   if (erreur) return NextResponse.json({ erreur }, { status: 400 });
 
-  // 🔥 RÉCUPÉRATION DE L'UTILISATEUR
   const cookie = cookies().get(USER_COOKIE)?.value;
   const userId = lireSessionUser(cookie);
 
@@ -118,7 +118,7 @@ export async function POST(request) {
           `INSERT INTO commandes
              (reference, type, crypto, reseau, montant_fcfa, adresse_reception, adresse_depot,
               prenom, indicatif, numero, operateur, user_id)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, // 🔥 Ajout de $12
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
           [
             reference,
             ligne.type,
@@ -131,9 +131,38 @@ export async function POST(request) {
             ligne.indicatif,
             ligne.numero,
             ligne.operateur,
-            userId, // 🔥 On insère l'ID
+            userId,
           ]
         );
+
+        // Préparation des infos pour les notifications
+        const prenomClient = ligne.prenom || 'un client';
+        const typeCommande = ligne.type === 'achat' ? 'Achat' : 'Vente';
+        const montantAffiche = ligne.montant_fcfa 
+          ? `${Number(ligne.montant_fcfa).toLocaleString('fr-FR')} FCFA` 
+          : `en ${ligne.crypto}`;
+
+        // 🔥 NOTIFICATION 1 : À L'ADMIN
+        const adminRes = await query("SELECT id FROM users WHERE email = 'fathanemarcos169@gmail.com' LIMIT 1");
+        if (adminRes.rows.length > 0) {
+          await envoyerNotification(adminRes.rows[0].id, {
+            title: `Nouvelle commande ${typeCommande} 📦`,
+            body: `${prenomClient} a passé une commande de ${montantAffiche}.`,
+            url: '/admin/commandes',
+            tag: 'nouvelle-commande-admin',
+          });
+        }
+
+        // 🔥 NOTIFICATION 2 : AU CLIENT (s'il est connecté)
+        if (userId) {
+          await envoyerNotification(userId, {
+            title: `${typeCommande} en cours d'examen ⏳`,
+            body: `Votre commande ${reference} de ${montantAffiche} a bien été reçue. Nous la traitons.`,
+            url: '/dashboard', // Le lien vers l'historique des commandes du client
+            tag: 'nouvelle-commande-client',
+          });
+        }
+
         return NextResponse.json(
           { reference, statut: 'en_attente', adresseDepot },
           { status: 201 }
