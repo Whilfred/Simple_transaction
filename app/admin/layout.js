@@ -1,10 +1,7 @@
-import AdminManifest from '@/components/AdminManifest';
+export const metadata = {
+  manifest: "/manifest-admin.json",
+};
 
 export default function AdminLayout({ children }) {
-  return (
-    <>
-      <AdminManifest />
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }
