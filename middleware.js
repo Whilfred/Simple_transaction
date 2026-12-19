@@ -3,6 +3,11 @@ import { NextResponse } from 'next/server';
 export function middleware(request) {
   const { pathname } = request.nextUrl;
 
+  // 0. Redirection de la racine vers /login
+  if (pathname === '/') {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
   // 1. Protection Admin
   if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
     if (!request.cookies.get('excrypt_admin')?.value) {
@@ -29,7 +34,6 @@ export function middleware(request) {
   if (isPageProtegee) {
     const sessionCookie = request.cookies.get('excrypt_user')?.value;
     if (!sessionCookie) {
-      // Pas connecté -> on redirige vers /login
       return NextResponse.redirect(new URL('/login', request.url));
     }
   }
